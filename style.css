@@ -1,0 +1,208 @@
+/* ====================================
+   BloomMap+ Styles (Sky & Sunset)
+   Updated: tile visuals match screenshot
+   ==================================== */
+
+/* Shared variables - base palette */
+:root{
+  --accent:#ffd34d;
+  --white:#ffffff;
+  --dark:#1f2937;
+  --muted:rgba(0,0,0,0.36);
+
+  /* generic tile variables (will be overridden by theme) */
+  --tile-bg: rgba(255,255,255,0.30);
+  --tile-bloom-bg: linear-gradient(45deg,#fffbe6,#fff);
+  --tile-text: #000;
+
+  /* tile sizes */
+  --tile-min-height: 92px;
+  --tile-radius: 12px;
+}
+
+/* Base */
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Arial;}
+html,body{height:100%;margin:0;padding:0;background-attachment:fixed;}
+.container{max-width:1200px;margin:18px auto;padding:16px;}
+.card{background:rgba(255,255,255,0.22);border-radius:14px;padding:18px;border:1px solid rgba(255,255,255,0.35);backdrop-filter:blur(14px);margin-bottom:14px;}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+.nav{display:flex;gap:10px;align-items:center;}
+.link{color:var(--white);text-decoration:none;padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.18);font-weight:600;}
+.btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:700;}
+.primary{background:var(--dark);color:#fff;}
+.secondary{background:rgba(255,255,255,0.25);color:#fff;}
+.input,input,select{padding:10px;border-radius:8px;border:none;background:rgba(255,255,255,0.35);color:#000;font-weight:500;}
+.timer-card{display:flex;flex-direction:column;align-items:center;gap:16px;}
+.time-xxl{font-size:3.8rem;font-weight:900;color:#fff;text-shadow:0 6px 18px rgba(0,0,0,0.18);letter-spacing:1px;}
+.circle-timer-large{width:100%;max-width:560px;height:220px;display:flex;align-items:center;justify-content:center;position:relative;}
+.time-center-large{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;}
+.mapgrid-31{display:grid;grid-template-columns:repeat(7,1fr);gap:14px;margin-top:18px;}
+
+/* ---------------------------
+   TILE STYLING (UPDATED)
+   --------------------------- */
+.mapgrid-31 .tile{
+  /* use CSS vars (themes will override) */
+  background: var(--tile-bg);
+  border-radius: var(--tile-radius);
+  min-height: var(--tile-min-height);
+  padding: 12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.4rem;
+  transition: background .28s ease, color .28s ease, box-shadow .28s ease, transform .12s ease;
+  color: var(--tile-text);
+  position:relative;
+  overflow:hidden;
+  cursor:default;
+  /* soft outer rounded shadow */
+  box-shadow: 0 6px 18px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.6);
+}
+
+/* bloom tile (has seed emoji) */
+.mapgrid-31 .tile.bloom{
+  background: var(--tile-bloom-bg);
+  color: var(--tile-text);
+  font-weight:700;
+  /* slightly elevated */
+  box-shadow: 0 12px 26px rgba(0,0,0,0.06), inset 0 2px 6px rgba(255,255,255,0.35);
+  transform: translateY(-2px);
+}
+
+/* subtle highlight band across tiles (decorative) */
+.mapgrid-31 .tile::before{
+  content: "";
+  position: absolute;
+  left: -30%;
+  top: -60%;
+  width: 160%;
+  height: 80%;
+  background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02));
+  transform: rotate(-12deg);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* seed emoji small and centered */
+.mapgrid-31 .tile .seed{
+  font-size:28px;
+  line-height:1;
+  filter: drop-shadow(0 2px 1px rgba(0,0,0,0.08));
+  transform: translateY(-2px);
+}
+
+/* empty tiles faint */
+.mapgrid-31 .tile:not(.bloom){
+  opacity: 0.95;
+}
+
+/* responsive: reduce tile height on small screens */
+@media (max-width:900px){
+  :root{ --tile-min-height:76px; }
+  .mapgrid-31{ gap:10px; }
+}
+
+/* grid container spacing tweaks */
+.grid-analytics{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.chart-host{position:relative;height:260px;}
+.pie-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.1rem;opacity:.9;pointer-events:none;}
+.seeds-count{font-size:2rem;font-weight:800;}
+.toast-container{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column-reverse;gap:10px;z-index:9999;}
+.toast{padding:10px 14px;border-radius:8px;background:rgba(0,0,0,.85);color:#fff;opacity:0;transition:.28s;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.success{background:linear-gradient(90deg,#34d399,#059669);}
+.toast.error{background:linear-gradient(90deg,#fb7185,#ef4444);}
+
+/* Sign-in */
+.signin-bg{height:100vh;display:flex;justify-content:center;align-items:center;}
+.signin-card{background:rgba(255,255,255,0.25);padding:35px 40px;border-radius:20px;backdrop-filter:blur(18px);text-align:center;box-shadow:0 4px 25px rgba(0,0,0,0.18);}
+.signin-input{width:320px;padding:12px 14px;border-radius:10px;margin-top:15px;border:none;background:rgba(255,255,255,0.65);color:#000;font-size:15px;}
+.signin-btn{margin-top:20px;width:320px;padding:12px;background:#222;color:white;border:none;border-radius:10px;font-size:16px;cursor:pointer;transition:0.2s;}
+.signin-btn:hover{background:#111;}
+.app-logo{width:110px;margin-bottom:12px;display:block;margin-left:auto;margin-right:auto;filter:drop-shadow(0px 0px 12px rgba(0,0,0,0.12));}
+
+/* Select text dark enforcement for readability */
+#subjectSelect,#topicSelect,select{color:#111 !important;background:rgba(255,255,255,0.85) !important;font-weight:600;}
+option{color:#111 !important;}
+
+/* Timer ring hidden - keep svg for JS but hide stroke so no visible circle */
+.timer-ring-bg{fill:none;stroke:none;}
+#ringProg{fill:none;stroke:none;}
+
+/* small helpers */
+.small{font-size:0.9rem;}
+.muted{color:rgba(0,0,0,0.45);}
+
+/* ===== THEME: SKY (DEFAULT) ===== */
+.theme-sky, .theme-sky body, .theme-sky html {
+  --bgA: #cdeaff;  /* sky light */
+  --bgB: #7fcfff;  /* sky mid */
+  --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(245,255,255,0.98));
+  --tile-bloom-bg: linear-gradient(135deg, #e6f9ff, #ffffff);
+  --tile-text: #0f172a;
+  background: linear-gradient(135deg,var(--bgA),var(--bgB));
+  color: var(--dark);
+}
+.theme-sky .card{background:rgba(255,255,255,0.28);border-color:rgba(255,255,255,0.45);}
+.theme-sky .link{background:rgba(255,255,255,0.22);color:var(--dark);}
+.theme-sky .btn.secondary{background:rgba(255,255,255,0.6);color:var(--dark);}
+.theme-sky .primary{background:#0f172a;color:#fff;}
+
+/* ===== THEME: SUNSET GLOW ===== */
+.theme-sunset, .theme-sunset body, .theme-sunset html {
+  --bgA: #ffb199;   /* warm peach */
+  --bgB: #ff0844;   /* deep sunset red */
+  /* tile colors tuned for contrast on warm background */
+  --tile-bg: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,244,240,0.88));
+  --tile-bloom-bg: linear-gradient(135deg, #fff7f2, #ffdede);
+  --tile-text: #5b2b2b;
+  background: linear-gradient(135deg, var(--bgA), var(--bgB));
+  color: var(--dark);
+}
+.theme-sunset .card{
+  background: rgba(255,255,255,0.28);
+  border-color: rgba(255,255,255,0.50);
+  /* subtle inner highlight so card blends with warm gradient */
+  box-shadow: inset 0 6px 30px rgba(255,255,255,0.03);
+}
+.theme-sunset .link{
+  background: rgba(255,255,255,0.22);
+  color: var(--dark);
+}
+.theme-sunset .btn.secondary{
+  background: rgba(255,255,255,0.55);
+  color: var(--dark);
+}
+.theme-sunset .primary{
+  background: #7a1c1c;
+  color: white;
+}
+
+/* ===== Fix for clickable controls (timer visuals must not block UI) ===== */
+
+/* Ensure timer decorative elements don't capture mouse events */
+.circle-timer-large,
+.circle-timer-large svg,
+#liquidFill,
+.timer-ring-bg,
+#ringProg,
+.time-center-large {
+  pointer-events: none !important;
+}
+
+/* Make the controls appear above the timer and be interactive */
+.timer-controls-large,
+.timer-controls-large select,
+.timer-controls-large .btn,
+.timer-controls-large button,
+.timer-controls-large input {
+  position: relative;
+  z-index: 5;                /* above the timer svg */
+  pointer-events: auto;      /* ensure clickable */
+}
+
+/* Small extra: keep time label visible but not capturing clicks */
+.time-xxl {
+  pointer-events: none;
+}

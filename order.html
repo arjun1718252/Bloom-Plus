@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Order Summary</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-green">
+<div class="container">
+  <div class="topbar">
+    <div><h1>Order Summary</h1></div>
+    <div class="nav"><a href="dashboard.html" class="link">Back to Dashboard</a></div>
+  </div>
+
+  <div class="card">
+    <h4>Summary</h4>
+    <div id="summaryBox" class="small muted"></div>
+    <div style="margin-top:12px;">
+      <button id="fakePay" class="btn primary">Confirm &  Pay</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastArea" class="toast-container"></div>
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded',()=>window.BloomPlus.initOrder());
+</script>
+</body>
+</html>

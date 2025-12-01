@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BloomMap+</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="signin-wrapper signin-bg">
+    <div class="signin-card">
+      <img src="logo.png" class="app-logo" alt="BloomMap Logo" />
+      <h2 style="margin-bottom:8px;">BloomMap+</h2>
+      <p class="small muted">Grow Your Calm & Focus.</p>
+
+      <input id="usernameInput" class="signin-input" placeholder="Your name" />
+
+      <button class="signin-btn" id="startBtn">Start Blooming ✨</button>
+
+      <p style="margin-top:12px;" class="small muted">
+        “Every focused minute plants a seed of success.” 🍃
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // THEME KEY used across pages
+    const THEME_KEY = 'bloommap_theme';
+
+    // Immediately ensure a default theme exists and apply it to the <body>.
+    // This runs synchronously so there's no flash of unthemed UI.
+    (function applySavedTheme() {
+      // default to 'theme-sky' if nothing saved yet
+      let saved = localStorage.getItem(THEME_KEY);
+      if (!saved) {
+        saved = 'theme-sky';
+        localStorage.setItem(THEME_KEY, saved);
+      }
+
+      // Map stored theme value -> CSS class(s) in your stylesheet.
+      // Make sure your CSS file defines the corresponding classes:
+      //   .theme-sky { ... }  and  .theme-cherry { ... }
+      // If your CSS only uses .signin-bg for the sky theme, we'll keep that as fallback.
+      const body = document.body;
+
+      // Remove any previously used theme classes that we might expect
+      body.classList.remove('theme-sky', 'theme-cherry', 'signin-bg', 'signin-bg-cherry');
+
+      if (saved === 'theme-sky' || saved === 'sky' || saved === 'theme-sky-default') {
+        // apply the signin sky background (matches your CSS's signin-bg)
+        body.classList.add('signin-bg');       // existing CSS
+        body.classList.add('theme-sky');       // optional class if you want theme-specific rules
+      } else if (saved === 'theme-cherry' || saved === 'cherry') {
+        // apply cherry blossom theme — ensure your stylesheet defines .signin-bg-cherry/.theme-cherry
+        body.classList.add('signin-bg-cherry'); // new class (add CSS for this)
+        body.classList.add('theme-cherry');
+      } else {
+        // fallback to sky
+        body.classList.add('signin-bg');
+        body.classList.add('theme-sky');
+      }
+    })();
+
+    // Start handler (same as before)
+    document.getElementById('startBtn').onclick = () => {
+      const name = document.getElementById('usernameInput').value.trim();
+      if (!name) {
+        alert('Enter your name 🌱');
+        return;
+      }
+      localStorage.setItem('bloommap_user_profile', JSON.stringify({ name }));
+      window.location.href = 'dashboard.html';
+    };
+
+    // Enter key triggers Start (works while input focused)
+    document.getElementById('usernameInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('startBtn').click();
+      }
+    });
+  </script>
+</body>
+</html>

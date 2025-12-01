@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BloomMap+ — Analytics</title>
+
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Small inline tweaks for this page only */
+    .container { max-width:1150px; margin:20px auto; padding:16px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+    .nav { display:flex; gap:10px; align-items:center; }
+    .card.grid-analytics { display:grid; grid-template-columns: 1fr 1fr; gap:18px; align-items:start; }
+    .card.grid-analytics > div { min-height: 120px; }
+
+    /* PIE area */
+    .chart-host { position:relative; display:flex; align-items:center; justify-content:center; height:320px; }
+    canvas#pieChart { width:260px !important; height:260px !important; max-width:260px; max-height:260px; }
+    /* "No info yet" text placed to the right of the pie (like your image) */
+    .pie-text {
+      position:absolute;
+      left: calc(50% + 160px);
+      transform: translateX(-50%);
+      pointer-events:none;
+      color: rgba(0,0,0,0.68);
+      font-size:1.05rem;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      white-space:nowrap;
+    }
+
+    /* Responsive fallback: on narrow screens place text below pie */
+    @media (max-width:900px) {
+      .pie-text { left:50%; top:calc(50% + 160px); transform:translate(-50%,-50%); }
+      .chart-host { height:380px; }
+      canvas#pieChart { width:220px !important; height:220px !important; max-width:220px; max-height:220px; }
+    }
+
+    /* Line chart sizing — longer/taller */
+    #lineChart { width:100% !important; height:320px !important; max-height:320px; display:block; }
+
+    /* Area & bar charts sizing */
+    #areaChart, #barChart { width:100% !important; height:220px !important; max-height:260px; display:block; margin-top:8px; }
+
+    .seeds-count { font-size:2rem; font-weight:800; }
+
+    /* fallback text inside host if Chart.js missing */
+    .chart-fallback { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1rem; color:rgba(0,0,0,0.55); pointer-events:none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <div style="font-weight:600;color:var(--dark)">Analytics</div>
+
+        <div style="display:flex;align-items:center;gap:8px;margin-left:6px;">
+          <label class="small" style="color:var(--dark);margin-right:6px;">Theme:</label>
+          <select id="themeSwitcherA" class="input" style="min-width:190px;">
+            <option value="theme-sky">Sky Blue</option>
+            <option value="theme-sunset">Sunset Glow</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="nav">
+        <a href="dashboard.html" class="link">Dashboard</a>
+        <a href="payment.html" class="link">Payment</a>
+      </div>
+    </div>
+
+    <div class="card grid-analytics">
+
+      <div>
+        <h4>Total Bloom Seeds (Dashboard)</h4>
+        <div id="totalSeedsA" class="seeds-count">0</div>
+      </div>
+
+      <div>
+        <h4 style="text-align:center;margin-bottom:8px;">Focus Distribution</h4>
+        <div class="chart-host">
+          <canvas id="pieChart" aria-label="Focus distribution" role="img"></canvas>
+          <div id="pieText" class="pie-text" style="display:none;">No info yet 🍀</div>
+          <div id="pieFallback" class="chart-fallback" style="display:none;">No info yet 🍀</div>
+        </div>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <h4>Last 7 Days (Line)</h4>
+        <canvas id="lineChart"></canvas>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <h4>Cumulative Minutes (Area)</h4>
+        <canvas id="areaChart"></canvas>
+      </div>
+
+      <div style="grid-column:1/-1">
+        <h4>Minutes by Subject (Bar)</h4>
+        <canvas id="barChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="toastArea" class="toast-container"></div>
+
+  <script src="app.js"></script>
+  <script>
+    (function(){
+      // Theme init & switcher (only Sky & Sunset)
+      const THEME_KEY = 'bloommap_theme';
+      const themeSelect = document.getElementById('themeSwitcherA');
+      function applyTheme(t) {
+        document.documentElement.classList.remove('theme-sky','theme-sunset','theme-cherry','theme-gold','theme-ocean');
+        document.documentElement.classList.add(t);
+        try { localStorage.setItem(THEME_KEY, t); } catch(e){}
+      }
+      const saved = localStorage.getItem(THEME_KEY) || 'theme-sunset'; // default to Sunset Glow for Plus
+      themeSelect.value = saved;
+      applyTheme(saved);
+      themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+
+      // Try load the app state from likely keys so analytics works for all your versions
+      const STATE_KEYS = [
+        'bloommap_plus_state',
+        'bloommap_dashboard_state',
+        'bloom_premium_state',
+        'bloom_premium_state_v2'
+      ];
+
+      function loadState() {
+        for (const k of STATE_KEYS) {
+          try {
+            const raw = localStorage.getItem(k);
+            if (!raw) continue;
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          } catch (e) { /* ignore parse errors */ }
+        }
+        return null;
+      }
+
+      function readProfile() {
+        try { return JSON.parse(localStorage.getItem('bloommap_user_profile') || '{}'); } catch(e){ return {}; }
+      }
+
+      function safeNum(x){ return (typeof x === 'number' && !isNaN(x)) ? x : 0; }
+
+      // Prepare analytics data
+      function prepareData(state) {
+        const sessions = Array.isArray(state?.sessions) ? state.sessions : [];
+        const totals = {};
+        for (const s of sessions) {
+          const subj = s.subject || 'Unknown';
+          const mins = safeNum(Number(s.seconds)/60);
+          totals[subj] = (totals[subj] || 0) + mins;
+        }
+        const labels = Object.keys(totals);
+        const values = Object.values(totals).map(v => Math.round(v*10)/10);
+        const seeds = safeNum(state?.seeds);
+        return { labels, values, seeds, sessions };
+      }
+
+      // Chart helpers (destroy existing to avoid duplicates)
+      function destroyChartIfExists(ctx) {
+        if (ctx && ctx._chart) {
+          try { ctx._chart.destroy(); } catch(e) {}
+          ctx._chart = null;
+        }
+      }
+
+      // Draw pie: always draws a visible circle (single slice when no real data)
+      function drawPie(ctxEl, labels, values) {
+        const hasData = values && values.length && values.some(v => v > 0);
+        const data = hasData ? values : [1];
+        const lbls = hasData ? labels : ['No Data'];
+
+        destroyChartIfExists(ctxEl);
+        ctxEl._chart = new Chart(ctxEl, {
+          type: 'pie',
+          data: {
+            labels: lbls,
+            datasets: [{
+              data,
+              backgroundColor: hasData ? [
+                '#ffd34d','#ffb74d','#ff9966','#ff7b8a','#ff7ecb','#ffd9a6'
+              ].slice(0, data.length) : ['#ffd34d'],
+              borderColor: 'rgba(255,255,255,0.95)',
+              borderWidth: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            elements: { arc: { borderAlign: 'center' } },
+          }
+        });
+
+        return hasData;
+      }
+
+      // Line chart (7 days)
+      function drawLine(ctxEl, sessions) {
+        destroyChartIfExists(ctxEl);
+        const daily = Array(7).fill(0);
+        const now = Date.now();
+        for (const s of (sessions || [])) {
+          const dateNum = Number(s.date || 0);
+          const sec = Number(s.seconds || 0);
+          if (!dateNum || !sec) continue;
+          const diff = Math.floor((now - dateNum) / 86400000);
+          if (diff >=0 && diff < 7) daily[6 - diff] += sec/60;
+        }
+        const rounded = daily.map(v => Math.round(v*10)/10);
+        ctxEl._chart = new Chart(ctxEl, {
+          type: 'line',
+          data: {
+            labels: ['Day 1','Day 2','Day 3','Day 4','Day 5','Day 6','Today'],
+            datasets: [{ data: rounded, borderColor:'#ffbf66', backgroundColor:'rgba(255,191,102,0.08)', fill:true, tension:0.35, pointRadius:4 }]
+          },
+          options: {
+            responsive: true,
+            scales: { y:{ beginAtZero: true } },
+            plugins: { legend: { display:false } }
+          }
+        });
+      }
+
+      // Area (cumulative)
+      function drawArea(ctxEl, sessions) {
+        destroyChartIfExists(ctxEl);
+        const daily = Array(7).fill(0);
+        const now = Date.now();
+        for (const s of (sessions || [])) {
+          const dateNum = Number(s.date || 0);
+          const sec = Number(s.seconds || 0);
+          if (!dateNum || !sec) continue;
+          const diff = Math.floor((now - dateNum) / 86400000);
+          if (diff >=0 && diff < 7) daily[6 - diff] += sec/60;
+        }
+        const cum = []; let sum = 0;
+        for (const v of daily) { sum += v; cum.push(Math.round(sum*10)/10); }
+        ctxEl._chart = new Chart(ctxEl, {
+          type: 'line',
+          data: { labels:['D1','D2','D3','D4','D5','D6','Today'], datasets:[{ data:cum, fill:true, borderColor:'#ff9a66', backgroundColor:'rgba(255,154,102,0.08)', tension:0.35 }] },
+          options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+        });
+      }
+
+      // Bar (minutes by subject)
+      function drawBar(ctxEl, labels, values) {
+        destroyChartIfExists(ctxEl);
+        const has = labels && labels.length;
+        ctxEl._chart = new Chart(ctxEl, {
+          type: 'bar',
+          data: { labels: has ? labels : ['No Data'], datasets:[{ label:'Minutes', data: has ? values : [0], backgroundColor: '#ffd34d' }] },
+          options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} }
+        });
+      }
+
+      function showPieText(flag) {
+        const txt = document.getElementById('pieText');
+        const fallback = document.getElementById('pieFallback');
+        if (txt) txt.style.display = flag ? 'flex' : 'none';
+        if (fallback) fallback.style.display = 'none'; // don't show center fallback when we use pie-text
+      }
+
+      function showCenterFallback(flag) {
+        const fallback = document.getElementById('pieFallback');
+        const txt = document.getElementById('pieText');
+        if (fallback) fallback.style.display = flag ? 'flex' : 'none';
+        if (txt) txt.style.display = 'none';
+      }
+
+      // Top sessions list (small)
+      function renderTopSessions(sessions) {
+        try {
+          const host = document.getElementById('topSessions');
+          if (!host) return;
+          if (!sessions || !sessions.length) { host.textContent = 'No sessions yet'; return; }
+          const arr = sessions.slice().sort((a,b)=> (b.seconds||0)-(a.seconds||0)).slice(0,5);
+          host.innerHTML = arr.map(s => `<div style="padding:6px 0;display:flex;justify-content:space-between;"><div>${(s.subject||'Unknown')} → ${(s.topic||'General')}</div><div style="font-weight:700">${Math.round((s.seconds||0)/60)} min</div></div>`).join('');
+        } catch(e) {}
+      }
+
+      // Main renderer
+      function renderAll() {
+        try {
+          const rawState = loadState();
+          const profile = readProfile();
+          if (profile?.name) {
+            const w = document.getElementById('welcomeA');
+            if (w) w.textContent = `Hey ${profile.name} 👋`;
+          }
+
+          const prepared = prepareData(rawState);
+          const pieCtx = document.getElementById('pieChart');
+          const lineCtx = document.getElementById('lineChart');
+          const areaCtx = document.getElementById('areaChart');
+          const barCtx = document.getElementById('barChart');
+
+          // seeds
+          const seedsEl = document.getElementById('totalSeedsA');
+          if (seedsEl) seedsEl.textContent = prepared.seeds ?? 0;
+
+          // Chart.js safety check
+          if (typeof Chart === 'undefined') {
+            // Show center fallback and return
+            showCenterFallback(true);
+            return;
+          }
+
+          // draw charts
+          const pieHasData = drawPie(pieCtx, prepared.labels, prepared.values);
+          // show text to right only when there is NO actual data
+          showPieText(!pieHasData);
+
+          drawLine(lineCtx, prepared.sessions);
+          drawArea(areaCtx, prepared.sessions);
+          drawBar(barCtx, prepared.labels, prepared.values);
+
+          // top sessions (small)
+          renderTopSessions(prepared.sessions);
+
+        } catch (err) {
+          console.error('Analytics render failed', err);
+          showCenterFallback(true);
+        }
+      }
+
+      // If your app exposes initAnalytics, call it (it might update storage); still render afterwards
+      try { if (window.BloomPlus && typeof window.BloomPlus.initAnalytics === 'function') { window.BloomPlus.initAnalytics(); } } catch(e){}
+
+      // Render after DOM ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', renderAll);
+      } else {
+        renderAll();
+      }
+
+    })();
+  </script>
+</body>
+</html>
